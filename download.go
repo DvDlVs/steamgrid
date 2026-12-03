@@ -179,6 +179,10 @@ func getSteamGridDBImage(game *Game, artStyleExtensions []string, steamGridDBApi
 			// Could not find game with that id
 		} else if err != nil && err.Error() == "404" {
 			// Try searching for the name…
+			// Without a name the search returns unrelated games, so skip it.
+			if strings.TrimSpace(game.Name) == "" {
+				return "", nil
+			}
 			url = steamGridDBBaseURL + "/search/autocomplete/" + game.Name + artStyleExtensions[3]
 			responseBytes, err = steamGridDBGetRequest(url, steamGridDBApiKey)
 			if err != nil && err.Error() == "401" {
@@ -462,11 +466,32 @@ func DownloadImage(gridDir string, game *Game, artStyle string, artStyleExtensio
 	return from, nil
 }
 
-// Get game name from SteamDB as last resort.
+// Get game name from the public Steam store API, falling back to SteamDB.
 const steamDBFormat = `https://steamdb.info/app/%v`
+const steamStoreNameFormat = `https://store.steampowered.com/api/appdetails?appids=%v&filters=basic&l=english`
 
 func getGameName(gameID string) string {
-	response, err := tryDownload(fmt.Sprintf(steamDBFormat, gameID))
+	response, err := tryDownload(fmt.Sprintf(steamStoreNameFormat, gameID))
+	if err == nil && response != nil {
+		body, readErr := ioutil.ReadAll(response.Body)
+		response.Body.Close()
+		if readErr == nil {
+			var parsed map[string]struct {
+				Success bool `json:"success"`
+				Data    struct {
+					Name string `json:"name"`
+				} `json:"data"`
+			}
+			if json.Unmarshal(body, &parsed) == nil {
+				if entry, ok := parsed[gameID]; ok && entry.Success && entry.Data.Name != "" {
+					return entry.Data.Name
+				}
+			}
+		}
+	}
+
+	// Fallback: old SteamDB page (may be blocked by Cloudflare).
+	response, err = tryDownload(fmt.Sprintf(steamDBFormat, gameID))
 	if err != nil || response == nil {
 		return ""
 	}

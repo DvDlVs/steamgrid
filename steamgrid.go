@@ -51,6 +51,8 @@ func startApplication() {
 	nonSteamOnly := flag.Bool("nonsteamonly", false, "Only search artwork for Non-Steam-Games")
 	appIDs := flag.String("appids", "", "Comma separated list of appIds that should be processed")
 	onlyMissingArtwork := flag.Bool("onlymissingartwork", false, "Only download artworks missing on the official servers")
+	steamAPIKey := flag.String("apikey", "", "Steam Web API key to fetch your full owned game list (including never-played games). Get one at https://steamcommunity.com/dev/apikey")
+	dryRun := flag.Bool("dryrun", false, "Only list the detected games and exit without downloading images")
 	flag.Parse()
 	if flag.NArg() == 1 {
 		steamDir = &flag.Args()[0]
@@ -162,7 +164,15 @@ func startApplication() {
 			errorAndExit(err)
 		}
 
-		games := GetGames(user, *nonSteamOnly, *appIDs)
+		games := GetGames(user, *nonSteamOnly, *appIDs, *steamAPIKey)
+
+		if *dryRun {
+			fmt.Printf("Detected %v games for %v:\n", len(games), user.Name)
+			for _, game := range games {
+				fmt.Printf("%v\t%v\n", game.ID, game.Name)
+			}
+			continue
+		}
 
 		fmt.Println("Loading existing images and backups...")
 
