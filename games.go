@@ -336,10 +336,10 @@ func addNonSteamGames(user User, games map[string]*Game) {
 	}
 }
 
-// GetGames returns all games from a given user. It prefers the official Steam
-// Web API when an API key is given (which includes never-played games), and
-// otherwise reads the local Steam configuration. Local files are also used to
-// gather categories and non-Steam shortcuts.
+// GetGames returns all games from a given user. It reads the local Steam
+// configuration (which knows every app used on this machine) and, when an API
+// key is given, also merges the full owned library from the official Steam Web
+// API (which includes games that were never installed or played here).
 func GetGames(user User, nonSteamOnly bool, appIDs string, apiKey string) map[string]*Game {
 	games := make(map[string]*Game, 0)
 
@@ -351,16 +351,11 @@ func GetGames(user User, nonSteamOnly bool, appIDs string, apiKey string) map[st
 	}
 
 	if !nonSteamOnly {
-		loadedFromAPI := false
+		addGamesFromLocal(user, games)
 		if apiKey != "" {
-			if err := addGamesFromSteamAPI(user, games, apiKey); err == nil {
-				loadedFromAPI = true
-			} else {
+			if err := addGamesFromSteamAPI(user, games, apiKey); err != nil {
 				fmt.Println(err.Error())
 			}
-		}
-		if !loadedFromAPI {
-			addGamesFromLocal(user, games)
 		}
 		addUnknownGames(user, games)
 	}
@@ -368,9 +363,7 @@ func GetGames(user User, nonSteamOnly bool, appIDs string, apiKey string) map[st
 
 	// Names from localconfig.vdf are missing; fetch them from the public store
 	// metadata (no API key needed) so image searches work.
-	if apiKey == "" {
-		addNamesFromStore(games)
-	}
+	addNamesFromStore(games)
 
 	return games
 }
