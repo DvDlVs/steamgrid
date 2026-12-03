@@ -354,7 +354,11 @@ const akamaiURLFormat = `https://steamcdn-a.akamaihd.net/steam/apps/%v/`
 
 // The subreddit mentions this as primary, but I've found Akamai to contain
 // more images and answer faster.
-const steamCdnURLFormat = `cdn.akamai.steamstatic.com/steam/apps/%v/`
+const steamCdnURLFormat = `https://cdn.akamai.steamstatic.com/steam/apps/%v/`
+
+// Returned by getImageAlternatives when the artwork was skipped because it
+// already exists on the official Steam servers (--onlymissingartwork).
+var errSteamHasArtwork = errors.New("already exists on the official Steam servers, skipping")
 
 // Tries to load the grid image for a game from a number of alternative
 // sources. Returns the final response received and a flag indicating if it was
@@ -367,7 +371,8 @@ func getImageAlternatives(game *Game, artStyle string, artStyleExtensions []stri
 		if err == nil && response != nil {
 			if onlyMissingArtwork {
 				// Abort if image is available
-				return nil, "", nil
+				response.Body.Close()
+				return nil, "", errSteamHasArtwork
 			}
 			return
 		}
@@ -376,7 +381,8 @@ func getImageAlternatives(game *Game, artStyle string, artStyleExtensions []stri
 		if err == nil && response != nil {
 			if onlyMissingArtwork {
 				// Abort if image is available
-				return nil, "", nil
+				response.Body.Close()
+				return nil, "", errSteamHasArtwork
 			}
 			return
 		}

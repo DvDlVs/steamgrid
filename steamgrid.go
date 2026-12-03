@@ -216,11 +216,16 @@ func startApplication() {
 						// Wrong api key
 						*steamGridDBApiKey = ""
 						fmt.Println(err.Error())
-					} else if err != nil {
+					} else if err != nil && err.Error() != errSteamHasArtwork.Error() {
 						fmt.Println(err.Error())
 					}
 
 					if game.ImageSource == "" {
+						if err != nil && err.Error() == errSteamHasArtwork.Error() {
+							// Official artwork exists on Steam, nothing to do.
+							fmt.Printf("%v already exists on Steam, skipping\n", artStyle)
+							continue
+						}
 						notFounds[artStyle] = append(notFounds[artStyle], game)
 						fmt.Printf("%v not found\n", artStyle)
 						// Game has no image, skip it.
