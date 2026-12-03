@@ -1,3 +1,29 @@
+# About this fork #
+
+The original project stopped working around 2025: Valve removed the public
+`steamcommunity.com/profiles/<id>/games?xml=1` endpoint, so the program could
+not detect any Steam games anymore. This fork fixes game detection while
+keeping all the original behavior and flags:
+
+- **Local detection**: reads app IDs from `Steam/userdata/<id>/config/localconfig.vdf`
+  (every app used on that machine, including free games, tools and non-owned family-shared
+  apps that were launched there).
+- **Full library**: new optional `-apikey <steam web api key>` flag fetches the
+  complete owned library (including never-installed games) from
+  `IPlayerService/GetOwnedGames`, and merges it with the local list. Get a key at
+  https://steamcommunity.com/dev/apikey.
+- **Game names** are resolved through the official `IStoreBrowseService/GetItems`
+  endpoint (no API key needed) instead of scraping SteamDB.
+- **Clearer `--onlymissingartwork`**: games whose official art already exists on
+  Steam are now reported as `already exists on Steam, skipping` instead of
+  `not found`, and are excluded from the final could-not-find summary. The
+  fallback CDN URL was also fixed (it was missing the `https://` scheme and
+  never worked).
+- New `-dryrun` flag prints the detected game list and exits without downloading
+  anything.
+
+Downloads for all platforms are on the [releases page](https://github.com/DvDlVs/steamgrid/releases/latest).
+
 # What is it? #
 
 **SteamGrid** is a standalone, fire-and-forget program to enhance Steam's grid view and Big Picture. It preloads the banner images for all your games (even non-Steam ones) and applies overlays depending on your categories.
@@ -7,11 +33,11 @@ again when you get more games or want to update the category overlays.
 
 # Download #
 
-[**steamgrid-windows.zip (4.4 MB)**](https://github.com/boppreh/steamgrid/releases/latest/download/steamgrid_windows.zip)
+[**steamgrid-windows.zip**](https://github.com/DvDlVs/steamgrid/releases/latest/download/steamgrid_windows.zip)
 
-[**steamgrid-linux.zip (4.5 MB)**](https://github.com/boppreh/steamgrid/releases/latest/download/steamgrid_linux.zip)
+[**steamgrid-linux.zip**](https://github.com/DvDlVs/steamgrid/releases/latest/download/steamgrid_linux.zip)
 
-[**steamgrid-mac.zip (4.6 MB)**](https://github.com/boppreh/steamgrid/releases/latest/download/steamgrid_mac.zip)
+[**steamgrid-mac.zip**](https://github.com/DvDlVs/steamgrid/releases/latest/download/steamgrid_mac.zip) (includes Apple Silicon and Intel builds)
 
 # How to use #
 
@@ -36,6 +62,8 @@ again when you get more games or want to update the category overlays.
     * *(optional)* Append `--types <preference>` to choose your preferences between animated steam covers or static ones Available choices : `animated`,`static`. Default : `static`. You can use `animated,static` to download both while preferring animated covers, and `static,animated` for preferring static covers.
     * *(optional)* Append `--styles <preference>` to choose your preferences between the different covers styles from steamgriddb. Available choices : `material`,`white_logo`,`alternate`,`blurred`,`no_logo`. Default: `alternate`. You can also input multiple comma-separated choices in the same manners of the `--types` argument.
     * *(optional)* Append `--appids <appid1,appid2>` to only process the specified appID(s)
+    * *(optional)* Append `-apikey <steam web api key>` to detect the full owned library (including never-installed games) from the Steam Web API, merged with the local config. Get a key at https://steamcommunity.com/dev/apikey.
+    * *(optional)* Append `-dryrun` to only print the detected games, without downloading anything.
     * *(optional)* Append `--onlymissingartwork` to only download artworks missing on the official servers.
     * *(optional)* Append `-nonsteamonly` to only search artworks for non-steam games added onto the Steam client.
     * *(optional)* Append `-skip<preference>` to skip searching and downloading parts from certain artwork elements. Available choices : `-skipbanner`,`-skipcover`,`-skiphero`,`-skiplogo`. For example: Appending `-skiplogo -skipbanner` will prevent steamgrid to search and download logo and banners for any games.
@@ -59,8 +87,8 @@ again when you get more games or want to update the category overlays.
 - Detects all local Steam users and customizes their grid images individually.
 - Downloads images from two different servers, and falls back to a Google
   search as last resort (don't worry, it'll tell you if that happens).
-- If a game is missing an official banner *and* a name (common for prototypes), it gets the name
-  from SteamDB and google searches the banner.
+- If a game is missing a name (common for prototypes and unlaunched games), it
+  gets the name from the official Steam store API.
 - Loads your categories from the local Steam installation.
 - Applies transparent overlays based on each game categories (make sure the name
   of the overlay file is the name of the category).
