@@ -24,6 +24,8 @@ keeping all the original behavior and flags:
 
 Downloads for all platforms are on the [releases page](https://github.com/DvDlVs/steamgrid/releases/latest).
 
+> **Note:** the fixes in this fork were written with the help of AI (OpenCode), under the direction of the fork owner.
+
 # What is it? #
 
 **SteamGrid** is a standalone, fire-and-forget program to enhance Steam's grid view and Big Picture. It preloads the banner images for all your games (even non-Steam ones) and applies overlays depending on your categories.
